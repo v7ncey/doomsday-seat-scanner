@@ -1,0 +1,9 @@
+# Static site: no build step. Netlify serves this folder as-is.
+[build]
+  publish = "."
+
+# Always fetch fresh scan data so visitors never see stale seats.
+[[headers]]
+  for = "/*.json"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doomsday Seat Scanner — NYC AMC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{--bg:#0b0d12;--panel:#141821;--panel2:#1b2030;--line:#262c3a;--line2:#323a4d;--txt:#eef1f7;--mut:#9aa3b5;--green:#2ec27e;--okText:#7ff0b5;--amber:#f0b429;--amberText:#f7d98a;--blue:#4a86ff;--taken:#2b3243;--ink:#06210f;--radius:14px;
+    --display:"Space Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5;padding-bottom:48px}
+  :focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:4px}
+  .ic{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+  header{padding:22px 14px 14px;background:var(--bg)}
+  h1{font-family:var(--display);font-size:1.5rem;font-weight:600;margin:0 0 4px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+  h1 .mark{width:24px;height:24px;color:var(--green);stroke-width:1.6}
+  .sub{color:var(--mut);font-size:.9rem;margin:0}
+  .statusbar{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:.76rem;font-weight:500;color:var(--mut)}
+  .chip b{color:var(--txt);font-weight:500}
+  .banner{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--green);border-radius:10px;padding:11px 13px;margin:14px 0 4px;font-size:.84rem}
+  .banner b{color:var(--txt);font-weight:600}
+  h2{font-family:var(--display);font-size:1.05rem;font-weight:600;margin:24px 0 10px;letter-spacing:-.01em}
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px;margin-top:8px}
+  .cgroup{margin-bottom:12px}.cgroup:last-child{margin-bottom:0}
+  .clabel{font-size:.76rem;color:var(--mut);margin-bottom:7px;font-weight:500}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  .seg{background:var(--panel2);border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:6px 12px;font-size:.8rem;font-weight:500;cursor:pointer;transition:background-color .12s,border-color .12s,color .12s;user-select:none}
+  .seg:hover{border-color:var(--line2)}
+  .seg.on{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+  .seg.sm{padding:5px 10px;font-size:.76rem}.seg.num{min-width:34px;text-align:center;font-family:var(--mono)}
+  select.sel{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font-size:.84rem;width:100%;font-weight:500}
+  .locmsg{font-size:.78rem;color:var(--mut);margin-top:6px}
+  .locmsg b{color:var(--txt);font-weight:600}
+  .rangesel{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;font-size:.8rem;font-weight:500;font-family:var(--mono)}
+  .ckrow{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:.84rem;font-weight:500;cursor:pointer;user-select:none}
+  .ckrow input{width:18px;height:18px;accent-color:var(--green);cursor:pointer;flex:0 0 auto}
+  .ckrow .sub2{display:block;font-size:.72rem;color:var(--mut);font-weight:400;margin-top:2px}
+  .fmtnote{font-size:.72rem;color:var(--mut);margin-top:7px;line-height:1.45}
+  .fmtnote b{color:var(--txt);font-weight:600}
+  .scannote{font-size:.76rem;color:var(--mut);margin-top:10px;display:flex;align-items:flex-start;gap:7px}
+  .scannote .ic{color:var(--mut);margin-top:1px}
+  .scannote b{color:var(--txt);font-weight:600}
+  .howrow{display:flex;gap:11px;align-items:flex-start;margin:12px 0}
+  .howrow .howi{width:18px;height:18px;flex:0 0 auto;color:var(--mut);margin-top:1px;stroke-width:1.6}
+  .howrow b{color:var(--txt);font-weight:600}
+  /* top picks */
+  .picks{margin:16px 0 4px}
+  .picktitle{font-family:var(--display);font-size:.92rem;font-weight:600;margin-bottom:9px;color:var(--txt);display:flex;align-items:center;gap:7px}
+  .picktitle .ic{width:16px;height:16px;color:var(--green)}
+  .picktitle small{color:var(--mut);font-weight:400;margin-left:2px;font-size:.74rem;font-family:var(--mono)}
+  .pickcard{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line2);border-left:2px solid var(--green);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+  .pickcard .rank{flex:0 0 auto;width:22px;height:22px;border-radius:6px;background:var(--green);color:var(--ink);font-family:var(--mono);font-weight:600;font-size:.76rem;display:flex;align-items:center;justify-content:center}
+  .pickcard .pm{flex:1;min-width:0}
+  .pickcard .pth{font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pickcard .psub{font-size:.75rem;color:var(--mut);margin-top:2px}
+  .pickcard .psub b{color:var(--okText);font-weight:600;font-family:var(--mono)}
+  .pickbtn{flex:0 0 auto;background:var(--green);color:var(--ink);border:none;border-radius:9px;padding:9px 15px;font-weight:600;font-size:.82rem;cursor:pointer;transition:transform .08s}
+  .pickbtn:active{transform:scale(.96)}
+  .pickempty{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 13px;font-size:.82rem;color:var(--mut)}
+  .pickempty b{color:var(--txt);font-weight:600}
+  /* seat-map modal */
+  .modal{position:fixed;inset:0;background:rgba(5,7,11,.78);display:none;align-items:flex-end;justify-content:center;z-index:200;padding:0}
+  .modal.on{display:flex}
+  @media(min-width:560px){.modal{align-items:center;padding:16px}}
+  .msheet{background:var(--panel);border:1px solid var(--line2);border-radius:16px 16px 0 0;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:16px 15px 22px}
+  @media(min-width:560px){.msheet{border-radius:16px}}
+  .mtop{display:flex;align-items:flex-start;gap:10px;margin-bottom:4px}
+  .mtop .mt{flex:1;min-width:0}
+  .mtitle{font-family:var(--display);font-weight:600;font-size:1rem}
+  .msub{font-size:.8rem;color:var(--mut);margin-top:3px;font-family:var(--mono)}
+  .mclose{flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);color:var(--mut);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
+  .mfit{font-size:.82rem;margin:12px 0 2px;font-weight:500;display:flex;align-items:center;gap:7px}
+  .mfit.ok{color:var(--okText)}.mfit.no{color:var(--mut)}
+  .mscreen{height:12px;max-width:80%;margin:12px auto 8px;background:var(--line2);border-radius:3px 3px 50% 50%/3px 3px 80% 80%;color:var(--mut);font-size:.52rem;font-weight:500;text-align:center;line-height:12px;letter-spacing:2px}
+  .seatmap{overflow-x:auto;padding:2px 0}
+  .strow{display:flex;gap:1.5px;justify-content:center;margin:1.5px 0;min-width:max-content}
+  .st{width:9px;height:8px;border-radius:1.5px;flex:0 0 auto}
+  .st.open{background:var(--green)}
+  .st.taken{background:var(--taken)}
+  .st.ada{background:var(--blue)}
+  .st.gap{background:transparent}
+  .st.zone{box-shadow:inset 0 0 0 1.5px var(--txt);border-radius:2px}
+  .mlegend{display:flex;flex-wrap:wrap;gap:12px;font-size:.7rem;color:var(--mut);margin-top:11px;justify-content:center}
+  .mlegend i{display:inline-block;width:10px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .buybtn{display:block;width:100%;background:var(--green);color:var(--ink);border:none;border-radius:10px;padding:13px;font-weight:600;font-size:.95rem;margin-top:14px;cursor:pointer;text-align:center;text-decoration:none;transition:transform .08s}
+  .buybtn:active{transform:scale(.99)}
+  .mnote{font-size:.72rem;color:var(--mut);text-align:center;margin-top:8px}
+  /* map + directions */
+  #mapel{height:300px;border-radius:12px;overflow:hidden;background:var(--panel2)}
+  .leaflet-popup-content{font-family:inherit;font-size:.82rem}
+  .leaflet-popup-content b{color:#111}
+  .mapfallback{display:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.82rem;color:var(--mut);text-align:center}
+  .dirlink{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:500;color:var(--mut);text-decoration:none;border:1px solid var(--line2);border-radius:7px;padding:3px 9px;white-space:nowrap;transition:border-color .12s,color .12s}
+  .dirlink:hover{color:var(--txt);border-color:var(--mut)}
+  .dirlink .ic{width:13px;height:13px}
+  .mdir{display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:.82rem;font-weight:500;color:var(--mut);text-decoration:none;border:1px solid var(--line2);border-radius:8px;padding:7px 13px;transition:border-color .12s,color .12s}
+  .mdir:hover{color:var(--txt);border-color:var(--mut)}
+  .mdir .ic{width:15px;height:15px}
+  /* paint grid */
+  .paintbox{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 10px}
+  .pscreen{height:14px;max-width:85%;margin:0 auto 7px;background:var(--line2);border-radius:3px 3px 40% 40%/3px 3px 70% 70%;color:var(--mut);font-size:.56rem;font-weight:500;text-align:center;line-height:14px;letter-spacing:2px}
+  .pgrid{display:grid;gap:2px;justify-content:center;touch-action:none;margin:0 auto}
+  .pcell{width:14px;height:11px;border-radius:2px;background:var(--taken);cursor:pointer}
+  .pcell.sel{background:var(--green)}
+  .pside{display:flex;justify-content:space-between;color:var(--mut);font-size:.6rem;margin:5px 4px 0}
+  .phint{text-align:center;color:var(--mut);font-size:.72rem;margin-top:8px}
+  .phint b{color:var(--txt);font-weight:600}
+  /* results */
+  .datetabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line2);margin:6px 0 10px}
+  .datetab{flex:0 0 auto;padding:9px 15px;font-size:.84rem;font-weight:500;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-family:var(--mono);transition:color .12s,border-color .12s}
+  .datetab.on{color:var(--txt);border-bottom-color:var(--green)}
+  .legend2{display:flex;gap:13px;flex-wrap:wrap;font-size:.72rem;color:var(--mut);margin-bottom:12px}
+  .legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line2)}
+  .count{font-size:.82rem;color:var(--mut);margin:10px 0 8px}.count b{color:var(--txt);font-weight:600;font-family:var(--mono)}
+  .thead{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:1rem;margin:22px 0 2px;padding-bottom:6px;border-bottom:1px solid var(--line2)}
+  .thead .star{color:var(--mut);width:13px;height:13px}
+  .thead .dist{margin-left:6px;font-size:.72rem;font-weight:500;color:var(--okText);font-family:var(--mono)}
+  .thead .thcount{margin-left:auto;font-size:.72rem;font-weight:500;color:var(--mut);font-family:var(--mono)}
+  .dhead{font-size:.76rem;font-weight:500;color:var(--mut);margin:12px 0 7px}
+  .fmtrow{display:flex;gap:10px;align-items:flex-start;margin:9px 0}
+  .fmtlabel{flex:0 0 84px;font-size:.72rem;font-weight:500;color:var(--mut);padding-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+  .chip2{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;text-decoration:none;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);font-size:.82rem;font-weight:500;min-width:58px;font-family:var(--mono);cursor:pointer;background:var(--panel2);color:var(--txt)}
+  .chip2 small{font-size:.58rem;font-weight:500;margin-top:1px;opacity:.9}
+  .chip2.good{background:rgba(46,194,126,.14);border-color:rgba(46,194,126,.45);color:var(--okText)}
+  .chip2.part{background:rgba(240,180,41,.1);border-color:rgba(240,180,41,.35);color:var(--amberText)}
+  .chip2.none{background:var(--panel2);border-color:var(--line);color:var(--mut)}
+  .chip2:active{transform:scale(.96)}
+  .empty{text-align:center;color:var(--mut);padding:30px 10px;font-size:.9rem}
+  footer{margin-top:26px;color:var(--mut);font-size:.76rem;border-top:1px solid var(--line);padding-top:14px}
+  .how{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;overflow:hidden}
+  .how>summary{list-style:none;cursor:pointer;padding:13px 14px;font-weight:500;font-size:.9rem;display:flex;align-items:center;gap:8px}
+  .how>summary .ic{color:var(--mut)}
+  .how>summary::-webkit-details-marker{display:none}
+  .how>summary .plus{margin-left:auto;color:var(--mut);font-weight:400;font-size:1.1rem}
+  .how[open]>summary .plus{transform:rotate(45deg)}
+  .how .body{padding:4px 14px 14px;font-size:.85rem;color:var(--mut);border-top:1px solid var(--line)}
+  .how .body b{color:var(--txt);font-weight:600}
+  .key{color:var(--okText);font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="seat" viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/><rect x="4" y="11" width="16" height="7" rx="1.5"/><path d="M6 18v2M18 18v2"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.2l1-5.8L3.5 9.2l5.9-.9z"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></symbol>
+<symbol id="brush" viewBox="0 0 24 24"><path d="M4 20l5-2 9-9-3-3-9 9z"/><path d="M14 6l4 4"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+</defs></svg>
+<header>
+  <div class="wrap">
+    <h1><svg class="ic mark"><use href="#seat"/></svg>Doomsday Seat Scanner</h1>
+    <p class="sub"><b>Avengers: Doomsday</b> — paint the seats you want, see every NYC-area AMC showing that still has them.</p>
+    <div class="statusbar">
+      <span class="chip" id="scanchip">Scanned —</span>
+      <span class="chip">Opens Dec 18 · 2h 31m</span>
+      <span class="chip" id="countchip">— showtimes</span>
+      <span class="chip">AMC only</span>
+    </div>
+    <div class="scannote" id="scannote"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="banner" id="headline"></div>
+  <div class="picks" id="picks"></div>
+
+  <details class="how">
+    <summary><svg class="ic"><use href="#info"/></svg> How it works <span class="plus">＋</span></summary>
+    <div class="body">
+      <div class="howrow"><svg class="howi"><use href="#brush"/></svg><div><b>Paint where you'd sit</b> — tap or drag the grid, or pick a preset.</div></div>
+      <div class="howrow"><svg class="howi"><use href="#search"/></svg><div><b>Real seat maps</b> — every one of 2,964 showings was read seat-by-seat. Counts are real, not guesses.</div></div>
+      <div class="howrow"><svg class="howi"><use href="#check"/></svg><div><b>Green = it fits.</b> <b>×N</b> = seats open together in your area. Tap any time to see the <b>real seat map</b>, then buy on AMC.</div></div>
+      <div class="howrow"><svg class="howi"><use href="#star"/></svg><div><b>Top picks</b> surface the best 1–3 showings for your seats — closest to you, or most open.</div></div>
+      <div class="howrow"><svg class="howi"><use href="#clock"/></svg><div><b>It's a snapshot</b> — seats keep selling, so AMC's live map is the final word.</div></div>
+    </div>
+  </details>
+
+  <h2>1 · Paint the seats you want</h2>
+  <div class="paintbox">
+    <div class="pscreen">SCREEN</div>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="pside"><span>↑ front rows</span><span>back rows ↓</span></div>
+    <div class="phint" id="phint"></div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <span class="seg sm on" data-preset="classic">Center</span>
+      <span class="seg sm" data-preset="strict">Strict</span>
+      <span class="seg sm" data-preset="loose">Looser</span>
+      <span class="seg sm" data-preset="clear">Clear</span>
+    </div>
+  </div>
+
+  <h2>2 · Filter</h2>
+  <div class="controls">
+    <div class="cgroup">
+      <div class="clabel">Group size — seats together</div>
+      <div class="row" id="grpRow">
+        <span class="seg sm num" data-g="1">1</span><span class="seg sm num on" data-g="2">2</span><span class="seg sm num" data-g="3">3</span><span class="seg sm num" data-g="4">4</span><span class="seg sm num" data-g="5">5</span><span class="seg sm num" data-g="6">6</span>
+      </div>
+    </div>
+    <div class="cgroup">
+      <div class="clabel">Order by distance</div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">
+        <input class="sel" id="locInput" style="flex:1" placeholder="Enter your ZIP code or address" autocomplete="postal-code" enterkeyhint="search">
+        <span class="seg g on" id="locGo" style="flex:0 0 auto">Sort</span>
+      </div>
+      <div class="row" style="margin-top:6px;flex-wrap:nowrap">
+        <span class="seg sm" id="locGps" style="flex:0 0 auto;display:inline-flex;align-items:center;gap:5px"><svg class="ic" style="width:14px;height:14px"><use href="#locate"/></svg>My location</span>
+        <select class="sel" id="locSel" style="flex:1;min-width:120px">
+          <option value="">Or pick a neighborhood…</option>
+          <option value="40.7580,-73.9855">Times Square</option>
+          <option value="40.7506,-73.9935">Penn Station / Midtown</option>
+          <option value="40.7870,-73.9754">Upper West Side</option>
+          <option value="40.7736,-73.9566">Upper East Side</option>
+          <option value="40.7359,-73.9911">Union Square</option>
+          <option value="40.7265,-73.9815">East Village</option>
+          <option value="40.8116,-73.9465">Harlem</option>
+          <option value="40.7128,-74.0060">Lower Manhattan</option>
+          <option value="40.6782,-73.9442">Brooklyn (Downtown)</option>
+          <option value="40.8663,-73.8280">Bronx (Co-op City)</option>
+          <option value="40.7817,-73.7765">Bayside, Queens</option>
+          <option value="40.5795,-74.1502">Staten Island</option>
+        </select>
+      </div>
+      <div class="locmsg" id="locMsg"></div>
+    </div>
+    <div class="cgroup">
+      <div class="clabel">Theaters</div>
+      <div class="row" id="thQuick">
+        <span class="seg sm on" data-th="all">All</span><span class="seg sm" data-th="premium">Premium ★</span><span class="seg sm" data-th="Manhattan">Manhattan</span><span class="seg sm" data-th="Bronx">Bronx</span><span class="seg sm" data-th="Queens">Queens</span><span class="seg sm" data-th="Jersey City">Jersey City</span>
+      </div>
+      <div class="row" id="thList" style="margin-top:6px"></div>
+    </div>
+    <div class="cgroup">
+      <div class="clabel">Format &amp; time</div>
+      <div class="row" id="fmtRow">
+        <span class="seg sm on" data-fmt="all">All formats</span><span class="seg sm" data-fmt="premium">Premium</span><span class="seg sm" data-fmt="standard">Standard</span>
+      </div>
+      <div class="fmtnote"><b>Premium</b> = Dolby Cinema &amp; PRIME — biggest screens, recliners, best sound (costs more). <b>Standard</b> = everything else (RealD 3D, Laser, XL, Digital).</div>
+      <div class="row" id="todRow" style="margin-top:6px">
+        <span class="seg sm on" data-tod="all">Any time</span><span class="seg sm" data-tod="morning">Morning</span><span class="seg sm" data-tod="afternoon">Afternoon</span><span class="seg sm" data-tod="evening">Evening</span><span class="seg sm" data-tod="late">Late</span>
+      </div>
+      <div class="row" id="rangeRow" style="margin-top:8px;align-items:center;gap:7px">
+        <span style="font-size:.74rem;color:var(--mut);font-weight:700">Exact range</span>
+        <select class="rangesel" id="fromSel"></select>
+        <span style="font-size:.78rem;color:var(--mut)">to</span>
+        <select class="rangesel" id="toSel"></select>
+      </div>
+    </div>
+    <div class="cgroup" style="display:flex;flex-direction:column;gap:8px">
+      <label class="ckrow"><input type="checkbox" id="availCheck">
+        <span>Only show times that fit my seats<span class="sub2">Hide anything without your group open together in your painted area (and all sold-out shows)</span></span>
+      </label>
+      <label class="ckrow"><input type="checkbox" id="adaCheck">
+        <span>Include accessible (ADA) seats<span class="sub2">Count wheelchair &amp; companion seats as available</span></span>
+      </label>
+    </div>
+  </div>
+
+  <details class="how" id="mapsec">
+    <summary><svg class="ic"><use href="#pin"/></svg> See the theaters on a map <span class="plus">＋</span></summary>
+    <div class="body" style="padding:12px 12px 14px">
+      <div id="mapel"></div>
+      <div class="mapfallback" id="mapfallback">The map needs an internet connection to load — it'll appear on the hosted version of this tool. Meanwhile, the <b>↗ Directions</b> links next to each theater work everywhere.</div>
+    </div>
+  </details>
+
+  <h2>3 · Showings</h2>
+  <div class="datetabs" id="dateTabs"></div>
+  <div class="legend2">
+    <span><i style="background:var(--green)"></i>fits your group</span>
+    <span><i style="background:var(--amber)"></i>some, not together</span>
+    <span><i style="background:#2b3243"></i>none in your area</span>
+    <span><b>×N</b> = seats together in your area</span>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="results" id="results"></div>
+
+  <footer>
+    <p id="scanfoot"></p>
+    <p>Dec 18 – Jan 1, all 13 NYC-area AMC locations (Manhattan, Harlem, the Bronx, Queens &amp; Jersey City), every seat read individually. Ask me to re-scan to refresh. Not affiliated with AMC.</p>
+  </footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="msheet" id="msheet"></div>
+</div>
+
+<script>
+const GR=10, GC=20;
+const PREMIUM_FMTS=new Set(['Dolby Cinema at AMC','PRIME at AMC','PRIME 3D']);
+let COORDS=[];
+const FMT_ORDER=['Dolby Cinema at AMC','PRIME at AMC','PRIME 3D','RealD 3D','XL at AMC','Laser at AMC','Digital','Open Caption (On-screen Subtitles)','English Spoken with Spanish Subtitles'];
+let DATA=null, SEATS=null, ZIPS={}, USER_LOC=null, idMeta={};
+let SEL=new Set();
+
+/* ---- analytics: set GA_ID to a GA4 id like 'G-XXXXXXX' to turn on ---- */
+const GA_ID='G-70S14225Y3';
+function track(ev,params){try{if(window.gtag)window.gtag('event',ev,params||{});}catch(e){}}
+if(GA_ID){const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config',GA_ID);}
+let FILT={group:2,includeAda:false,fitOnly:false,thSet:null,activeDate:0,fmt:'all',tod:'all',rangeFrom:null,rangeTo:null};
+function hasAnyOpen(id){const rows=SEATS[id];if(!rows)return false;for(const s of rows){for(let i=0;i<s.length;i++){const c=s[i];if(c==='a'||(FILT.includeAda&&c==='d'))return true;}}return false;}
+const TIME_OPTS=[['6:00am',360],['7:00am',420],['8:00am',480],['9:00am',540],['10:00am',600],['11:00am',660],['12:00pm',720],['1:00pm',780],['2:00pm',840],['3:00pm',900],['4:00pm',960],['5:00pm',1020],['6:00pm',1080],['7:00pm',1140],['8:00pm',1200],['9:00pm',1260],['10:00pm',1320],['11:00pm',1380],['12:00am',1440]];
+
+function fmtDate(iso){const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+function fmtTab(iso){const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('en-US',{weekday:'short',day:'numeric'});}
+function toMin(t){const m=t.match(/(\d+):(\d+)(am|pm)/i);let h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;return h*60+(+m[2]);}
+function miles(a,b){const R=3958.8,r=x=>x*Math.PI/180;const dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);const s=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
+function theaterOrder(){const idx=DATA.theaters.map((_,i)=>i);if(!USER_LOC)return idx;return idx.sort((a,b)=>miles(USER_LOC,COORDS[a])-miles(USER_LOC,COORDS[b]));}
+function fmtShort(fm){return fm.replace(' at AMC','').replace('Dolby Cinema','Dolby').replace('Open Caption (On-screen Subtitles)','Open Caption').replace('English Spoken with Spanish Subtitles','Spanish subs');}
+function presetCells(name){const d={classic:[0.35,0.30,0.70],strict:[0.50,0.35,0.65],loose:[0.25,0.25,0.75]}[name];const s=new Set();if(!d)return s;const rs=Math.floor(d[0]*GR),lo=Math.floor(d[1]*GC),hi=Math.ceil(d[2]*GC);for(let b=rs;b<GR;b++)for(let c=lo;c<hi;c++)s.add(b+','+c);return s;}
+
+// evaluate a showing against the painted selection: {open, adj}
+function evalShow(id){
+  const rows=SEATS[id]; if(!rows) return null;
+  const R=rows.length; let open=0,maxAdj=0;
+  for(let i=0;i<R;i++){
+    const band=Math.floor(i/R*GR); const str=rows[i]; const L=str.length; let run=0;
+    for(let p=0;p<L;p++){
+      const col=Math.floor(p/L*GC);
+      const ch=str[p];
+      const avail = ch==='a' || (FILT.includeAda && ch==='d');
+      if(avail && SEL.has(band+','+col)){open++;run++;if(run>maxAdj)maxAdj=run;}
+      else run=0;
+    }
+  }
+  return {open,adj:maxAdj};
+}
+
+Promise.all([fetch('./data.json').then(r=>r.json()),fetch('./seats.json').then(r=>r.json()),fetch('./zips.json').then(r=>r.json()).catch(()=>({}))])
+ .then(([d,s,z])=>{DATA=d;SEATS=s;ZIPS=z||{};init();})
+ .catch(()=>{document.getElementById('results').innerHTML='<div class="empty">Couldn\'t load the scan data.</div>';});
+
+function init(){
+  COORDS=DATA.coords;
+  const dt=new Date(DATA.scannedAtISO);
+  document.getElementById('scanchip').textContent='Scanned '+dt.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  document.getElementById('scanfoot').textContent='Snapshot taken '+dt.toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+'. Seats keep selling — confirm on AMC before buying.';
+  document.getElementById('scannote').innerHTML='<svg class="ic"><use href="#clock"/></svg><span>Auto-refreshed about <b>every 5 hours</b> — the “Scanned” time above shows the latest. Seats keep selling, so AMC\'s live map is the final word.</span>';
+  const fromSel=document.getElementById('fromSel'), toSel=document.getElementById('toSel');
+  fromSel.innerHTML='<option value="">From…</option>'+TIME_OPTS.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join('');
+  toSel.innerHTML='<option value="">To…</option>'+TIME_OPTS.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join('');
+  const thList=document.getElementById('thList');
+  DATA.theaters.forEach((t,i)=>{const s=document.createElement('span');s.className='seg sm on';s.dataset.thi=i;s.textContent=t.theater.replace('AMC ','')+(t.premium?' ★':'');thList.appendChild(s);});
+  FILT.thSet=new Set(DATA.theaters.map((_,i)=>i));
+  DATA.rows.forEach(r=>{idMeta[r[5]]=r;});
+  const dtabs=document.getElementById('dateTabs');
+  DATA.dates.forEach((d,i)=>{const s=document.createElement('div');s.className='datetab'+(i===0?' on':'');s.dataset.di=i;s.textContent=fmtTab(d);dtabs.appendChild(s);});
+  SEL=presetCells('classic');
+  buildGrid(); bind(); render();
+}
+
+function buildGrid(){
+  const g=document.getElementById('pgrid');g.style.gridTemplateColumns=`repeat(${GC},1fr)`;g.innerHTML='';
+  for(let b=0;b<GR;b++)for(let c=0;c<GC;c++){const d=document.createElement('div');d.className='pcell'+(SEL.has(b+','+c)?' sel':'');d.dataset.k=b+','+c;g.appendChild(d);}
+  refreshHint();
+}
+function refreshGridSel(){document.querySelectorAll('#pgrid .pcell').forEach(d=>d.classList.toggle('sel',SEL.has(d.dataset.k)));refreshHint();}
+function refreshHint(){document.getElementById('phint').innerHTML=SEL.size?`Looking at <b>${SEL.size}</b> seat zone${SEL.size!==1?'s':''} — tap or drag to adjust`:`Tap or drag the grid to pick where you'd sit`;}
+
+let dragging=false, paintVal=false;
+function applyCell(el){const k=el.dataset.k;if(paintVal)SEL.add(k);else SEL.delete(k);el.classList.toggle('sel',paintVal);}
+function clearPreset(){document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('on'));}
+
+function bind(){
+  const g=document.getElementById('pgrid');
+  g.addEventListener('pointerdown',e=>{const el=e.target.closest('.pcell');if(!el)return;e.preventDefault();dragging=true;paintVal=!SEL.has(el.dataset.k);applyCell(el);clearPreset();});
+  g.addEventListener('pointerover',e=>{if(!dragging)return;const el=e.target.closest('.pcell');if(el)applyCell(el);});
+  document.addEventListener('pointerup',()=>{if(dragging){dragging=false;refreshHint();render();}});
+  document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{clearPreset();const p=b.dataset.preset;if(p==='clear'){SEL=new Set();}else{b.classList.add('on');SEL=presetCells(p);}refreshGridSel();render();});
+  document.querySelectorAll('#grpRow .seg').forEach(b=>b.onclick=()=>{document.querySelectorAll('#grpRow .seg').forEach(x=>x.classList.remove('on'));b.classList.add('on');FILT.group=+b.dataset.g;render();});
+  document.getElementById('adaCheck').onchange=function(){FILT.includeAda=this.checked;render();};
+  document.getElementById('availCheck').onchange=function(){FILT.fitOnly=this.checked;render();};
+  document.querySelectorAll('#thQuick .seg').forEach(b=>b.onclick=()=>{document.querySelectorAll('#thQuick .seg').forEach(x=>x.classList.remove('on'));b.classList.add('on');const gp=b.dataset.th,set=new Set();DATA.theaters.forEach((t,i)=>{if(gp==='all')set.add(i);else if(gp==='premium'&&t.premium)set.add(i);else if(t.boro===gp)set.add(i);});FILT.thSet=set;document.querySelectorAll('#thList .seg').forEach(x=>x.classList.toggle('on',set.has(+x.dataset.thi)));render();});
+  document.querySelectorAll('#thList .seg').forEach(b=>b.onclick=()=>{const i=+b.dataset.thi;b.classList.toggle('on');if(b.classList.contains('on'))FILT.thSet.add(i);else FILT.thSet.delete(i);document.querySelectorAll('#thQuick .seg').forEach(x=>x.classList.remove('on'));render();});
+  document.querySelectorAll('#dateTabs .datetab').forEach(b=>b.onclick=()=>{document.querySelectorAll('#dateTabs .datetab').forEach(x=>x.classList.remove('on'));b.classList.add('on');FILT.activeDate=+b.dataset.di;render();});
+  document.querySelectorAll('#fmtRow .seg').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fmtRow .seg').forEach(x=>x.classList.remove('on'));b.classList.add('on');FILT.fmt=b.dataset.fmt;render();});
+  document.querySelectorAll('#todRow .seg').forEach(b=>b.onclick=()=>{document.querySelectorAll('#todRow .seg').forEach(x=>x.classList.remove('on'));b.classList.add('on');FILT.tod=b.dataset.tod;FILT.rangeFrom=null;FILT.rangeTo=null;document.getElementById('fromSel').value='';document.getElementById('toSel').value='';render();});
+  const fromSel=document.getElementById('fromSel'), toSel=document.getElementById('toSel');
+  function rangeChange(){FILT.rangeFrom=fromSel.value?+fromSel.value:null;FILT.rangeTo=toSel.value?+toSel.value:null;if(FILT.rangeFrom!=null||FILT.rangeTo!=null){FILT.tod='all';document.querySelectorAll('#todRow .seg').forEach(x=>x.classList.toggle('on',x.dataset.tod==='all'));}render();}
+  fromSel.onchange=rangeChange; toSel.onchange=rangeChange;
+  const msg=document.getElementById('locMsg'),locInput=document.getElementById('locInput');
+  function setLoc(lat,lng,label){USER_LOC=[lat,lng];msg.innerHTML='✓ Sorted by distance from <b>'+label+'</b>.';addUser();render();}
+  function lookup(){
+    const raw=locInput.value.trim();document.getElementById('locSel').value='';
+    if(!raw){USER_LOC=null;msg.textContent='';render();return;}
+    const isZip=/^\d{5}$/.test(raw);
+    if(isZip&&ZIPS[raw]){setLoc(ZIPS[raw][0],ZIPS[raw][1],'ZIP '+raw);return;}
+    msg.textContent='Looking up “'+raw+'”…';
+    const u='https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address='+encodeURIComponent(raw+(isZip?'':', NY'));
+    fetch(u).then(r=>r.json()).then(j=>{const m=j&&j.result&&j.result.addressMatches&&j.result.addressMatches[0];
+      if(m)setLoc(m.coordinates.y,m.coordinates.x,(m.matchedAddress||raw).split(',').slice(0,2).join(','));
+      else msg.textContent=isZip?'That ZIP looks outside the NYC area — try a NYC-area ZIP, a full address, or a neighborhood below.':'Couldn’t find that address — add a city & state, try a ZIP code, or pick a neighborhood below.';
+    }).catch(()=>{msg.textContent=(isZip?'That ZIP isn’t in the NYC area list':'Couldn’t look that address up here')+' — try a NYC-area ZIP, the My location button, or a neighborhood below.';});
+  }
+  document.getElementById('locGo').onclick=lookup;
+  locInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookup();}});
+  document.getElementById('locGps').onclick=function(){locInput.value='';document.getElementById('locSel').value='';msg.textContent='Getting your location…';if(!navigator.geolocation){msg.textContent='Location isn’t available here — enter a ZIP or pick a neighborhood instead.';return;}navigator.geolocation.getCurrentPosition(p=>setLoc(p.coords.latitude,p.coords.longitude,'your location'),e=>{USER_LOC=null;msg.textContent=(e.code===1?'Location permission was blocked':'Couldn’t get your location')+' — enter a ZIP or pick a neighborhood instead.';render();},{timeout:8000});};
+  document.getElementById('locSel').onchange=function(){const v=this.value;if(!v){return;}locInput.value='';setLoc(...v.split(',').map(Number),this.options[this.selectedIndex].text);};
+  function onPick(e){if(e.target.closest('.dirlink')){track('open_directions');return;}const b=e.target.closest('[data-id]');if(b){openSeatMap(b.dataset.id);}}
+  document.getElementById('results').addEventListener('click',onPick);
+  document.getElementById('picks').addEventListener('click',onPick);
+  document.getElementById('mapsec').addEventListener('toggle',function(){if(this.open)initMap();});
+  document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+  track('page_view');
+}
+
+function todBucket(t){const m=toMin(t);if(m<12*60)return'morning';if(m<17*60)return'afternoon';if(m<21*60)return'evening';return'late';}
+function chipHtml(r){
+  const z=evalShow(r[5]); let cls,sub;
+  if(!z||SEL.size===0){cls='none';sub='';}
+  else if(z.adj>=FILT.group){cls='good';sub='×'+z.adj;}
+  else if(z.adj>0){cls='part';sub='×'+z.adj;}
+  else{cls='none';sub='';}
+  return `<button type="button" class="chip2 ${cls}" data-id="${r[5]}">${r[2]}${sub?`<small>${sub}</small>`:''}</button>`;
+}
+function filtered(){
+  const F=DATA.formats;
+  return DATA.rows.filter(r=>{
+    if(!FILT.thSet.has(r[0]))return false;
+    if(r[1]!==FILT.activeDate)return false;
+    const fm=F[r[3]];
+    if(FILT.fmt==='premium'&&!PREMIUM_FMTS.has(fm))return false;
+    if(FILT.fmt==='standard'&&PREMIUM_FMTS.has(fm))return false;
+    if(FILT.tod!=='all'&&todBucket(r[2])!==FILT.tod)return false;
+    if(FILT.rangeFrom!=null||FILT.rangeTo!=null){const tm=toMin(r[2]);if(FILT.rangeFrom!=null&&tm<FILT.rangeFrom)return false;if(FILT.rangeTo!=null&&tm>FILT.rangeTo)return false;}
+    if(FILT.fitOnly){
+      if(SEL.size){const z=evalShow(r[5]);if(!z||z.adj<FILT.group)return false;}
+      else if(!hasAnyOpen(r[5]))return false;
+    }
+    return true;
+  });
+}
+function render(){
+  const rows=filtered(),box=document.getElementById('results');
+  document.getElementById('countchip').textContent=DATA.rows.length+' showtimes';
+  const fitAll=SEL.size?DATA.rows.filter(r=>{const z=evalShow(r[5]);return z&&z.adj>=FILT.group;}).length:0;
+  document.getElementById('headline').innerHTML=SEL.size?`Of <b>${DATA.rows.length}</b> showings across Dec 18 – Jan 1, <b>${fitAll}</b> still have <b>${FILT.group} seat${FILT.group>1?'s':''} together</b> in the area you painted.`:`Paint an area on the seat grid above to see which of the <b>${DATA.rows.length}</b> showings still have those seats open.`;
+  document.getElementById('count').innerHTML=`<b>${rows.length}</b> showing${rows.length!==1?'s':''} on ${fmtDate(DATA.dates[FILT.activeDate])}${FILT.fitOnly?' that fit your group':''} · group of <b>${FILT.group}</b>`;
+  renderPicks(rows);
+  if(!rows.length){box.innerHTML='<div class="empty">No showings match your filters on '+fmtDate(DATA.dates[FILT.activeDate])+'. Try another date, a wider time range, or more theaters.</div>';return;}
+  const byTh={}; rows.forEach(r=>{(byTh[r[0]]=byTh[r[0]]||[]).push(r);});
+  let html='';
+  theaterOrder().forEach(ti=>{
+    if(!byTh[ti])return;
+    const th=DATA.theaters[ti],list=byTh[ti];
+    const dist=USER_LOC?`<span class="dist">${miles(USER_LOC,COORDS[ti]).toFixed(1)} mi</span>`:'';
+    html+=`<div class="thead">${th.theater}${th.premium?' <span class="star">★</span>':''}${dist}<a class="dirlink" href="${mapsLink(ti)}" target="_blank" rel="noopener"><svg class="ic"><use href="#arrow"/></svg>Directions</a><span class="thcount">${list.length} showing${list.length!==1?'s':''}</span></div>`;
+    const byFmt={};list.forEach(r=>{(byFmt[r[3]]=byFmt[r[3]]||[]).push(r);});
+    Object.keys(byFmt).map(Number).sort((a,b)=>{const ia=FMT_ORDER.indexOf(DATA.formats[a]),ib=FMT_ORDER.indexOf(DATA.formats[b]);return (ia<0?99:ia)-(ib<0?99:ib);}).forEach(fi=>{
+      const times=byFmt[fi].sort((a,b)=>toMin(a[2])-toMin(b[2]));
+      html+=`<div class="fmtrow"><div class="fmtlabel">${fmtShort(DATA.formats[fi])}</div><div class="chips">${times.map(chipHtml).join('')}</div></div>`;
+    });
+  });
+  box.innerHTML=html;
+}
+
+function renderPicks(rows){
+  const box=document.getElementById('picks');
+  if(!SEL.size){box.innerHTML='';return;}
+  const cand=rows.filter(r=>{const z=evalShow(r[5]);return z&&z.adj>=FILT.group;});
+  const basis=USER_LOC?'closest to you':'most seats open together';
+  if(!cand.length){box.innerHTML=`<div class="picktitle"><svg class="ic"><use href="#star"/></svg>Top picks <small>${fmtDate(DATA.dates[FILT.activeDate])}</small></div><div class="pickempty">No showing fits <b>${FILT.group} seat${FILT.group>1?'s':''} together</b> in your area on ${fmtDate(DATA.dates[FILT.activeDate])}. Try another date, a bigger area, or a smaller group.</div>`;return;}
+  cand.sort((a,b)=>{
+    if(USER_LOC){const da=miles(USER_LOC,COORDS[a[0]]),dbb=miles(USER_LOC,COORDS[b[0]]);if(Math.abs(da-dbb)>0.05)return da-dbb;}
+    const za=evalShow(a[5]).adj, zb=evalShow(b[5]).adj; if(za!==zb)return zb-za;
+    return toMin(a[2])-toMin(b[2]);
+  });
+  let h=`<div class="picktitle"><svg class="ic"><use href="#star"/></svg>Top picks <small>${fmtDate(DATA.dates[FILT.activeDate])} · ${basis}</small></div>`;
+  cand.slice(0,3).forEach((r,i)=>{
+    const th=DATA.theaters[r[0]], z=evalShow(r[5]);
+    const dist=USER_LOC?` · ${miles(USER_LOC,COORDS[r[0]]).toFixed(1)} mi`:'';
+    h+=`<div class="pickcard"><span class="rank">${i+1}</span><div class="pm"><div class="pth">${th.theater}</div><div class="psub">${r[2]} · ${fmtShort(DATA.formats[r[3]])}${dist} · <b>${z.adj} together</b></div></div><button type="button" class="pickbtn" data-id="${r[5]}">See seats</button></div>`;
+  });
+  box.innerHTML=h;
+}
+
+function openSeatMap(id){
+  const r=idMeta[id], rows=SEATS[id]; if(!r||!rows)return;
+  const th=DATA.theaters[r[0]], z=evalShow(id);
+  const fits = SEL.size && z && z.adj>=FILT.group;
+  const dateStr=fmtDate(DATA.dates[r[1]]);
+  let map='';
+  const R=rows.length;
+  for(let i=0;i<R;i++){
+    const str=rows[i], L=str.length; let rowHtml='';
+    for(let p=0;p<L;p++){
+      const ch=str[p];
+      const band=Math.floor(i/R*GR), col=Math.floor(p/L*GC);
+      const avail = ch==='a' || (FILT.includeAda && ch==='d');
+      let cls='st '+({a:'open',x:'taken',d:'ada',g:'gap'}[ch]||'gap');
+      if(SEL.size && SEL.has(band+','+col) && avail) cls+=' zone';
+      rowHtml+=`<span class="${cls}"></span>`;
+    }
+    map+=`<div class="strow">${rowHtml}</div>`;
+  }
+  const fitLine = SEL.size
+    ? (fits?`<div class="mfit ok"><svg class="ic"><use href="#check"/></svg>${z.adj} of your seats are open together here</div>`
+           :(z&&z.adj>0?`<div class="mfit no">Only ${z.adj} together in your painted area — fewer than your group of ${FILT.group}</div>`
+                       :`<div class="mfit no">None of your painted seats are open here</div>`))
+    : '';
+  const sheet=document.getElementById('msheet');
+  sheet.innerHTML=`
+    <div class="mtop"><div class="mt"><div class="mtitle">${th.theater}</div><div class="msub">${dateStr} · ${r[2]} · ${fmtShort(DATA.formats[r[3]])}</div><a class="mdir" id="mdirlink" href="${mapsLink(r[0])}" target="_blank" rel="noopener"><svg class="ic"><use href="#arrow"/></svg>Directions in Google Maps</a></div><button type="button" class="mclose" id="mclose">✕</button></div>
+    ${fitLine}
+    <div class="mscreen">SCREEN</div>
+    <div class="seatmap">${map}</div>
+    <div class="mlegend"><span><i style="background:var(--green)"></i>open</span><span><i style="background:var(--blue)"></i>accessible</span><span><i style="background:#2b3243"></i>taken</span><span><i style="box-shadow:0 0 0 1.5px #fff;background:var(--green)"></i>your area</span></div>
+    <a class="buybtn" id="buybtn" href="https://www.amctheatres.com/showtimes/${id}/seats" target="_blank" rel="noopener">Buy on AMC ↗</a>
+    <div class="mnote">Seats keep selling — AMC's live map is the final word.</div>`;
+  document.getElementById('mclose').onclick=closeModal;
+  document.getElementById('mdirlink').onclick=()=>{track('open_directions');};
+  document.getElementById('buybtn').onclick=()=>{track('tap_to_buy',{theater:th.theater,date:DATA.dates[r[1]],time:r[2],format:DATA.formats[r[3]]});};
+  document.getElementById('modal').classList.add('on');
+}
+function closeModal(){document.getElementById('modal').classList.remove('on');}
+
+/* ---- Google Maps directions link + Leaflet overview map ---- */
+function mapsLink(i){
+  const c=DATA.coords[i], name=DATA.theaters[i].theater;
+  if(USER_LOC) return 'https://www.google.com/maps/dir/?api=1&origin='+USER_LOC[0]+','+USER_LOC[1]+'&destination='+c[0]+','+c[1]+'&travelmode=transit';
+  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', New York');
+}
+let MAP=null, userMarker=null;
+function initMap(){
+  if(MAP) return;
+  if(!window.L){document.getElementById('mapel').style.display='none';document.getElementById('mapfallback').style.display='block';return;}
+  MAP=L.map('mapel',{scrollWheelZoom:false}).setView([40.76,-73.96],10);
+  let tilesOk=false;
+  const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18});
+  tl.on('tileload',()=>{tilesOk=true;});
+  tl.addTo(MAP);
+  setTimeout(()=>{if(!tilesOk){document.getElementById('mapel').style.display='none';document.getElementById('mapfallback').style.display='block';}},3500);
+  const bounds=[];
+  DATA.theaters.forEach((t,i)=>{const c=DATA.coords[i];bounds.push(c);
+    L.marker(c).addTo(MAP).bindPopup('<b>'+t.theater+'</b><br><a href="'+mapsLink(i)+'" target="_blank" rel="noopener">Directions</a>');});
+  if(USER_LOC) addUser(); else MAP.fitBounds(bounds,{padding:[28,28]});
+  setTimeout(()=>MAP.invalidateSize(),120);
+}
+function addUser(){
+  if(!MAP||!USER_LOC) return;
+  if(userMarker) userMarker.setLatLng(USER_LOC);
+  else userMarker=L.circleMarker(USER_LOC,{radius:8,color:'#fff',weight:2,fillColor:'#4a86ff',fillOpacity:1}).addTo(MAP).bindPopup('You are here');
+  MAP.setView(USER_LOC,12);
+}
+</script>
+</body>
+</html>
