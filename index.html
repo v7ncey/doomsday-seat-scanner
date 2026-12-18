@@ -348,7 +348,7 @@ function init(){
   const dt=new Date(DATA.scannedAtISO);
   document.getElementById('scanchip').textContent='Scanned '+dt.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   document.getElementById('scanfoot').textContent='Snapshot taken '+dt.toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+'. Seats keep selling — confirm on AMC before buying.';
-  document.getElementById('scannote').innerHTML='<svg class="ic"><use href="#clock"/></svg><span>Auto-refreshed about <b>every 5 hours</b> — the “Scanned” time above shows the latest. Seats keep selling, so AMC\'s live map is the final word.</span>';
+  document.getElementById('scannote').innerHTML='<svg class="ic"><use href="#clock"/></svg><span>Auto-refreshed about <b>every hour</b> — the “Scanned” time above shows the latest. Seats keep selling, so AMC\'s live map is the final word.</span>';
   const fromSel=document.getElementById('fromSel'), toSel=document.getElementById('toSel');
   fromSel.innerHTML='<option value="">From…</option>'+TIME_OPTS.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join('');
   toSel.innerHTML='<option value="">To…</option>'+TIME_OPTS.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join('');
